@@ -51,7 +51,115 @@
       <p class="reading-text">Festival, sedi ed eventi sono inventati per questa esercitazione. Non rappresentano un evento reale.</p>
     </section>
   </main>
+  <section class="content-section" aria-labelledby="titolo-notizie">
 
+    <h2 id="titolo-notizie">Notizie da Torino</h2>
+
+    <p id="messaggio-notizie" role="status">
+    Caricamento delle notizie...
+    </p>
+
+    <div id="elenco-notizie" class="elenco-notizie"></div>
+
+    <p class="fonte-notizie">
+    Notizie dal feed RSS di
+      <a href="https://www.ansa.it/piemonte/">
+        ANSA Piemonte
+      </a>.
+      I contenuti appartengono ad ANSA.
+    </p>
+
+  </section>
   <footer class="site-footer"><div class="container"><p>Segnale · Progetto didattico · Festival immaginario</p></div></footer>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+    <script>
+      const elencoNotizie = document.getElementById("elenco-notizie");
+      const messaggioNotizie = document.getElementById("messaggio-notizie");
+
+      async function caricaNotizie() {
+        try {
+          const risposta = await fetch("https://docs.google.com/spreadsheets/d/e/2PACX-1vTLzhsZaREKdpkIJz233m9OGc0pkibxYVDwZC5Lh4VvRwT1pvZhfpFvhZpZHY42TjBtiw2pxYAbP_VY/pub?gid=97200612&single=true&output=csv");
+
+          if (!risposta.ok) {
+            throw new Error("Errore nel caricamento delle notizie");
+          }
+
+          const csv = await risposta.text();
+
+          const risultato = Papa.parse(csv, {
+            header: true,
+            skipEmptyLines: "greedy"
+          });
+
+          if (risultato.errors.length > 0) {
+            throw new Error("Errore nella lettura del CSV");
+          }
+
+          const notizie = risultato.data
+          .filter(notizia => notizia.titolo && notizia.link)
+          .slice(0, 5);
+
+          if (notizie.length === 0) {
+            messaggioNotizie.textContent =
+              "Non ci sono notizie disponibili.";
+            return;
+          }
+
+          notizie.forEach(function (notizia) {
+
+          const data = new Date(notizia.data);
+
+          const dataFormattata = isNaN(data.getTime())
+            ? "Data non disponibile"
+          : data.toLocaleDateString("it-IT", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            timeZone: "Europe/Rome"
+          });
+
+          const scheda = document.createElement("article");
+          scheda.className = "notizia";
+
+          const paragrafoData = document.createElement("p");
+          paragrafoData.className = "event-meta";
+          paragrafoData.textContent = dataFormattata;
+
+          const titolo = document.createElement("h3");
+          const collegamento = document.createElement("a");
+
+          const url = new URL(notizia.link);
+
+          if (url.protocol !== "https:" && url.protocol !== "http:") {
+            throw new Error("Collegamento non valido");
+          }
+
+          collegamento.href = url.href;
+          collegamento.textContent = notizia.titolo;
+          collegamento.target = "_blank";
+          collegamento.rel = "noopener noreferrer";
+
+          titolo.appendChild(collegamento);
+          scheda.appendChild(paragrafoData);
+          scheda.appendChild(titolo);
+
+          elencoNotizie.appendChild(scheda);
+        });
+
+        messaggioNotizie.hidden = true;
+
+        } catch (errore) {
+          elencoNotizie.innerHTML = "";
+          messaggioNotizie.hidden = false;
+          messaggioNotizie.textContent =
+            "Notizie momentaneamente non disponibili.";
+
+          console.error(errore);
+        }
+      }
+
+      caricaNotizie();
+    </script>
 </body>
 </html>

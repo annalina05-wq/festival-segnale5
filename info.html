@@ -139,6 +139,47 @@
   </div>
 
 </section>
+<section class="content-section" aria-labelledby="titolo-meteo">
+
+  <h2 id="titolo-meteo">Meteo a Torino adesso</h2>
+
+  <p class="reading-text">
+    Consulta le condizioni meteorologiche attuali a Torino.
+    Questi dati si riferiscono a oggi e non rappresentano
+    una previsione per le date del festival.
+  </p>
+
+  <article class="sede">
+
+    <p id="messaggio-meteo" role="status">
+      Caricamento dei dati meteo...
+    </p>
+
+    <div id="dati-meteo" hidden>
+      <p><strong>Temperatura:</strong> <span id="temperatura"></span></p>
+      <p><strong>Vento:</strong> <span id="vento"></span></p>
+      <p><strong>Ora del dato:</strong> <span id="ora-meteo"></span></p>
+    </div>
+
+    <p>
+      Dati meteo:
+      <a href="https://open-meteo.com/"
+         target="_blank"
+         rel="noopener noreferrer">
+        Open-Meteo
+      </a>,
+      licenza
+      <a href="https://creativecommons.org/licenses/by/4.0/"
+         target="_blank"
+         rel="noopener noreferrer">
+        CC BY 4.0
+      </a>.
+    </p>
+
+  </article>
+
+</section>
+
   </main>  
   <footer class="site-footer"> <div class="container"><p>Segnale · Progetto didattico · Festival immaginario</p></div></footer>
   <script>
@@ -159,5 +200,49 @@
 
     });
     </script>
+    <script>
+  async function caricaMeteo() {
+
+    const messaggio = document.getElementById("messaggio-meteo");
+    const datiMeteo = document.getElementById("dati-meteo");
+
+    try {
+
+      const risposta = await fetch(
+        "https://api.open-meteo.com/v1/forecast?latitude=45.0703&longitude=7.6869&current=temperature_2m,wind_speed_10m&timezone=Europe%2FRome"
+      );
+
+      if (!risposta.ok) {
+        throw new Error("Errore nel caricamento del meteo");
+      }
+
+      const dati = await risposta.json();
+
+      document.getElementById("temperatura").textContent =
+        dati.current.temperature_2m + " " +
+        dati.current_units.temperature_2m;
+
+      document.getElementById("vento").textContent =
+        dati.current.wind_speed_10m + " " +
+        dati.current_units.wind_speed_10m;
+
+      document.getElementById("ora-meteo").textContent =
+        dati.current.time.replace("T", " · ");
+
+      messaggio.hidden = true;
+      datiMeteo.hidden = false;
+
+    } catch (errore) {
+
+      messaggio.textContent =
+        "Dati meteo momentaneamente non disponibili.";
+
+      console.error(errore);
+
+    }
+  }
+
+  caricaMeteo();
+</script>
 </body>
 </html>
